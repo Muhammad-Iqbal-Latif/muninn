@@ -1,0 +1,89 @@
+name: Job Hunter AI
+
+on:
+  schedule:
+    # Runs every 15 minutes, 24/7 (unlimited free minutes on public repos)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (do not send Discord alerts or save state)"
+        type: boolean
+        default: false
+      limit:
+        description: "Max LLM evaluations for this run"
+        type: string
+        default: "10"
+      notify_limit:
+        description: "Max Discord alerts for this run"
+        type: string
+        default: "3"
+
+concurrency:
+  group: job-hunter-run
+  cancel-in-progress: false
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: pip install .
+
+      - name: Restore SQLite deduplication & queue DB
+        id: cache-restore
+        uses: actions/cache/restore@v4
+        with:
+          path: data/jobs.db
+          key: job-hunter-db-${{ github.run_id }}
+          restore-keys: |
+            job-hunter-db-
+
+      - name: Run Job Hunter pipeline
+        env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_LOGS_WEBHOOK_URL: ${{ secrets.DISCORD_LOGS_WEBHOOK_URL }}
+          DISCORD_USER_ID: ${{ secrets.DISCORD_USER_ID }}
+          CV_TEXT: ${{ secrets.CV_TEXT }}
+          GEO_MODE: ${{ vars.GEO_MODE || 'pakistan_hybrid_foreign_remote' }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          REED_API_KEY: ${{ secrets.REED_API_KEY }}
+          JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
+          GMAIL_IMAP_USER: ${{ secrets.GMAIL_IMAP_USER }}
+          GMAIL_IMAP_APP_PASSWORD: ${{ secrets.GMAIL_IMAP_APP_PASSWORD }}
+          MIN_NOTIFY_SCORE: ${{ vars.MIN_NOTIFY_SCORE || '7' }}
+          DISCORD_PING_MIN_SCORE: ${{ vars.DISCORD_PING_MIN_SCORE || '7' }}
+          MAX_LLM_EVALUATIONS_PER_RUN: ${{ vars.MAX_LLM_EVALUATIONS_PER_RUN || '10' }}
+          MAX_NOTIFICATIONS_PER_RUN: ${{ vars.MAX_NOTIFICATIONS_PER_RUN || '3' }}
+        run: |
+          mkdir -p data
+          EXTRA_ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            EXTRA_ARGS="--dry-run"
+          fi
+          if [ -n "${{ inputs.limit }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --limit ${{ inputs.limit }}"
+          fi
+          if [ -n "${{ inputs.notify_limit }}" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --notify-limit ${{ inputs.notify_limit }}"
+          fi
+          job-hunter run $EXTRA_ARGS
+
+      - name: Save updated SQLite deduplication & queue DB
+        if: always() && inputs.dry_run != true
+        uses: actions/cache/save@v4
+        with:
+          path: data/jobs.db
+          key: job-hunter-db-${{ github.run_id }}
