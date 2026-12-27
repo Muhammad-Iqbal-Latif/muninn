@@ -73,12 +73,24 @@ def test_rejects_foreign_hybrid_onsite_and_geo_locked_roles() -> None:
         is_remote=True,
         description="Great role! Note: requires 2 days per week in the office in Austin.",
     )
-    # Foreign country-locked remote
+    # Foreign country-locked remote & "Global" in title shouldn't bypass Tokyo location
+    tokyo_global = _make_job(
+        title="Associate Threat Intelligence Analyst (Global Response)",
+        location="Tokyo, Japan",
+        is_remote=False,
+        description="Threat intelligence role in Tokyo.",
+    )
+    france_remote = _make_job(
+        title="Junior AppSec Engineer",
+        location="All France (remote)",
+        is_remote=True,
+        description="Remote application security role in France.",
+    )
     us_locked = _make_job(
         title="Junior SOC Analyst",
-        location="Remote (United States)",
+        location="Remote in the US",
         is_remote=True,
-        description="Must reside in the United States. No visa sponsorship.",
+        description="Remote SOC analyst role.",
     )
     # UK clearance
     uk_sc = _make_job(
@@ -90,6 +102,8 @@ def test_rejects_foreign_hybrid_onsite_and_geo_locked_roles() -> None:
     assert evaluate_prefilter(nyc_hybrid).passed is False
     assert evaluate_prefilter(london_onsite).passed is False
     assert evaluate_prefilter(hidden_hybrid).passed is False
+    assert evaluate_prefilter(tokyo_global).passed is False
+    assert evaluate_prefilter(france_remote).passed is False
     assert evaluate_prefilter(us_locked).passed is False
     assert evaluate_prefilter(uk_sc).passed is False
 

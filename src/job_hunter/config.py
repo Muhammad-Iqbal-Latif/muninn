@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     max_notifications_per_run: int = Field(default=3, ge=1, le=50)
     llm_request_delay_seconds: float = Field(default=3.0, ge=0.0, le=60.0)
     watch_interval_minutes: int = Field(default=15, ge=5, le=1440)
-    http_timeout_seconds: float = Field(default=25.0, ge=5.0, le=120.0)
+    http_timeout_seconds: float = Field(default=40.0, ge=5.0, le=120.0)
 
     # Persistence
     db_path: Path = Path("data/jobs.db")

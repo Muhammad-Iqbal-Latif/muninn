@@ -97,13 +97,66 @@ PAKISTAN_LOCATION_PATTERNS: tuple[re.Pattern[str], ...] = (
 )
 
 # Signals that a foreign listing is genuinely remote (required when outside Pakistan)
-REMOTE_SIGNAL_PATTERNS: tuple[re.Pattern[str], ...] = (
+REMOTE_TITLE_OR_LOC_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bremote\b", re.IGNORECASE),
+    re.compile(r"\bwork\s+from\s+home\b|\bwfh\b", re.IGNORECASE),
+)
+REMOTE_LOCATION_ONLY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bworldwide\b", re.IGNORECASE),
     re.compile(r"\banywhere\b", re.IGNORECASE),
     re.compile(r"\bglobal\b", re.IGNORECASE),
     re.compile(r"\bdistributed\b", re.IGNORECASE),
-    re.compile(r"\bwork\s+from\s+home\b|\bwfh\b", re.IGNORECASE),
+)
+
+# Foreign single-country/region locks in location field when not accompanied by Worldwide/Anywhere/Pakistan
+COUNTRY_LOCKED_LOCATIONS: tuple[str, ...] = (
+    "us - remote",
+    "remote - us",
+    "remote in the us",
+    "remote, us",
+    "remote (united states",
+    "united states | canada",
+    "texas - remote",
+    "california - remote",
+    "new york - remote",
+    "remote - uk",
+    "uk - remote",
+    "remote (uk)",
+    "remote, united kingdom",
+    "remote (canada",
+    "remote, canada",
+    "remote (australia",
+    "remote - europe",
+    "eu remote",
+    "all france",
+    "remote, france",
+    "remote, germany",
+    "remote, israel",
+    "remote, poland",
+    "remote, spain",
+    "remote, netherlands",
+)
+EXACT_LOCKED_COUNTRY_LOCS = frozenset(
+    {
+        "usa",
+        "us",
+        "united states",
+        "uk",
+        "united kingdom",
+        "canada",
+        "mexico",
+        "brazil",
+        "australia",
+        "france",
+        "germany",
+        "spain",
+        "poland",
+        "ireland",
+        "japan",
+        "india",
+        "singapore",
+        "netherlands",
+    }
 )
 
 # Foreign onsite/hybrid dealbreakers (strictly rejected when NOT in Pakistan!)
@@ -243,7 +296,11 @@ def evaluate_prefilter(
             if pattern.search(loc_and_title):
                 return PrefilterResult(False, f"foreign hybrid/onsite role ({job.location})")
 
-        has_remote_signal = job.is_remote or any(p.search(loc_and_title) for p in REMOTE_SIGNAL_PATTERNS)
+        has_remote_signal = (
+            job.is_remote
+            or any(p.search(loc_and_title) for p in REMOTE_TITLE_OR_LOC_PATTERNS)
+            or any(p.search(location_l) for p in REMOTE_LOCATION_ONLY_PATTERNS)
+        )
         if not has_remote_signal:
             return PrefilterResult(False, f"foreign non-remote role ({job.location})")
 
@@ -257,28 +314,17 @@ def evaluate_prefilter(
             if pattern.search(full_geo_text):
                 return PrefilterResult(False, "foreign geo-lock / citizenship / clearance restriction")
 
-        # Explicit country-locked remote strings like "Remote (United States)", "US - Remote", "Remote, UK"
-        if geo_mode == "pakistan_and_worldwide_only" or any(
-            locked in location_l
-            for locked in (
-                "us - remote",
-                "remote - us",
-                "remote (united states",
-                "united states | canada",
-                "remote - uk",
-                "uk - remote",
-                "remote (uk)",
-                "remote (canada",
-                "remote (australia",
-                "remote - europe",
-                "eu remote",
-            )
+        # Reject single-country locked remote strings unless Worldwide/Anywhere/Global/Pakistan/APAC/EMEA also present
+        is_open_international = any(
+            open_geo in location_l
+            for open_geo in ("worldwide", "anywhere", "global", "international", "apac", "emea", "pakistan", "asia")
+        )
+        if not is_open_international and (
+            location_l.strip() in EXACT_LOCKED_COUNTRY_LOCS
+            or any(locked in location_l for locked in COUNTRY_LOCKED_LOCATIONS)
+            or geo_mode == "pakistan_and_worldwide_only"
         ):
-            if not any(
-                open_geo in location_l
-                for open_geo in ("worldwide", "anywhere", "global", "international", "apac", "emea", "pakistan")
-            ):
-                return PrefilterResult(False, f"foreign country-locked remote ({job.location})")
+            return PrefilterResult(False, f"foreign country-locked remote ({job.location})")
 
     # 5. Compute priority score so the best fits are evaluated first
     priority = len(matched_keywords) * 2

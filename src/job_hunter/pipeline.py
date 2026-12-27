@@ -160,9 +160,10 @@ async def run_pipeline(
                     except Exception as exc:
                         stats.llm_errors += 1
                         logger.error(
-                            "LLM evaluation failed for '%s' @ %s: %s",
+                            "LLM evaluation failed for '%s' @ %s (%s): %s",
                             job.title,
                             job.company,
+                            type(exc).__name__,
                             exc,
                         )
                         continue
