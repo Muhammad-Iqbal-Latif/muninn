@@ -39,6 +39,18 @@ Most job-alert bots dump noisy keyword matches, leak foreign hybrid/onsite roles
 3. **Structured LLM Matching (Zero Paid Subscriptions):** Uses **Gemini (`gemini-3.1-flash-lite`)** with automatic fallback models and strict **Pydantic** schema validation — or swap to **Groq**, **OpenRouter**, or local **Ollama** via one env var.
 4. **Casual, Human Cover Notes + Direct Apply Links:** Drafts short, conversational 3–4 sentence notes tailored to each company (explicitly banning AI clichés) and sends rich Discord cards using the Muninn avatar with clickable direct job-posting URLs.
 
+## Quick start
+
+```bash
+git clone https://github.com/Muhammad-Iqbal-Latif/muninn.git
+cd muninn
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+cp .env.example .env   # add GEMINI_API_KEY, DISCORD_WEBHOOK_URL, and your CV path
+muninn test-discord
+muninn run
+```
+
 ## Architecture
 
 ```mermaid
