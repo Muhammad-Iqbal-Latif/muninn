@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" fill="none">
+  <title>Muninn</title>
+  <defs>
+    <mask id="muninn-raven-mask">
+      <rect width="128" height="128" fill="white" />
+      <!--
+        Refined Norse Raven silhouette in negative space:
+        - Broad, muscular corvid neck & swept mantle anchoring the bottom-left
+        - Sleek, intelligent crown curve into a powerful, razor-clean raven bill piercing the eastern rim
+        - Subtle lower-mandible step for authentic corvid character without looking open-mouthed
+        - Clean negative-space wing-arch echoing the outer circle's exact geometry
+      -->
+      <path
+        fill="black"
+        d="
+          M 8 88
+          C 19 66, 30 48, 43 38
+          C 53 30, 66 28, 79 31
+          C 93 34, 106 40, 122 49
+          L 96 54.5
+          L 109 56.5
+          L 86 63.5
+          C 78 66, 73 72, 72 82
+          L 70 122
+          L 40 122
+          L 46 88
+          C 47.5 79, 43 75.5, 36 80
+          L 14 96 Z
+        "
+      />
+    </mask>
+  </defs>
+  <!-- Moon / All-Seeing Horizon Disk -->
+  <circle cx="64" cy="64" r="54" fill="#F3F4F6" mask="url(#muninn-raven-mask)" />
+  <!-- Single restrained Nordic amber-gold watchful eye -->
+  <circle cx="69.5" cy="45.5" r="5" fill="#D99B38" />
+</svg>

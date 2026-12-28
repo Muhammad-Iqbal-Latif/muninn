@@ -1,8 +1,43 @@
-# Muninn
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-lockup-light.svg" />
+    <img src="assets/logo-lockup-dark.svg" alt="Muninn — 24/7 AI Cybersecurity Job Scout" width="440" />
+  </picture>
 
-> *Named after Odin's raven of memory and intelligence—flying across the realms nonstop, remembering every lead, filtering out the noise, and reporting back.*
+  <p>
+    <em>Named after Odin's raven of memory and intelligence — scouting 30+ direct ATS &amp; remote job boards every 15 minutes, enforcing strict remote rules, and pinging Discord with verified apply links and human-sounding cover notes.</em>
+  </p>
 
-An automated, 24/7 async Python cybersecurity job-scouting pipeline enforcing **strict location rules** (**Onsite/Hybrid/Remote inside Pakistan** and **strictly 100% Remote outside Pakistan** — zero foreign hybrid/onsite or clearance-locked roles). Muninn inspects full job descriptions across 30+ direct company ATS boards and remote APIs, stores persistent memory & priority queues in SQLite, scores matches against your CV using **structured LLM outputs (Pydantic + Gemini/Groq/OpenRouter)**, writes **casual, human-sounding tailored cover notes**, and pings **Discord** every 15 minutes with verified direct job-posting links.
+  <p>
+    <a href="https://github.com/Muhammad-Iqbal-Latif/muninn/actions/workflows/ci.yml">
+      <img src="https://github.com/Muhammad-Iqbal-Latif/muninn/actions/workflows/ci.yml/badge.svg" alt="CI" />
+    </a>
+    <a href="https://github.com/Muhammad-Iqbal-Latif/muninn/actions/workflows/hunt.yml">
+      <img src="https://github.com/Muhammad-Iqbal-Latif/muninn/actions/workflows/hunt.yml/badge.svg" alt="Muninn 15-min Scout" />
+    </a>
+    <img src="https://img.shields.io/badge/python-3.11%2B-111318?logo=python&logoColor=D99B38" alt="Python 3.11+" />
+    <img src="https://img.shields.io/badge/schedule-every%2015m-111318?labelColor=111318&color=D99B38" alt="Runs every 15m" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/license-MIT-111318" alt="MIT License" />
+    </a>
+  </p>
+
+  <br />
+
+  <img src="assets/demo.gif" alt="Muninn live terminal pipeline scouting 30+ boards and sending Discord job alerts" width="900" />
+</div>
+
+---
+
+## Why Muninn?
+
+Most job-alert bots dump noisy keyword matches, leak foreign hybrid/onsite roles, or write robotic cover letters. **Muninn** is engineered as a two-stage retrieval + reranking pipeline:
+
+1. **Strict Geography & Work-Mode Guard:** Allows **onsite, hybrid, or remote inside Pakistan**, and **strictly 100% remote outside Pakistan** — blocking foreign hybrid/onsite postings, US/UK security clearances, and single-country residency locks in both Stage-1 and full-description Stage-2 review (up to 14,000 chars).
+2. **Persistent SQLite Memory & Drip Queue:** Deduplicates across boards by canonical URL and normalized `(company, title)` hash, queues candidates by priority, and drips top matches on a steady **15-minute 24/7 cadence** without spamming.
+3. **Structured LLM Matching (Zero Paid Subscriptions):** Uses **Gemini (`gemini-3.1-flash-lite`)** with automatic fallback models and strict **Pydantic** schema validation — or swap to **Groq**, **OpenRouter**, or local **Ollama** via one env var.
+4. **Casual, Human Cover Notes + Direct Apply Links:** Drafts short, conversational 3–4 sentence notes tailored to each company (explicitly banning AI clichés) and sends rich Discord cards using the Muninn avatar with clickable direct job-posting URLs.
 
 ## Architecture
 
@@ -73,6 +108,16 @@ muninn stats                           # View SQLite queue, run count & top matc
 docker build -t muninn .
 docker run --rm --env-file .env -v ./data:/app/data muninn run
 ```
+
+## Brand Assets
+
+| Asset | Purpose |
+| :--- | :--- |
+| [`assets/logo.svg`](assets/logo.svg) / [`assets/logo.png`](assets/logo.png) | Primary Muninn emblem & Discord webhook avatar (`512×512`) |
+| [`assets/logo-dark.svg`](assets/logo-dark.svg) / [`assets/logo-light.svg`](assets/logo-light.svg) | Standalone adaptive dark/light marks |
+| [`assets/logo-lockup-dark.svg`](assets/logo-lockup-dark.svg) / [`assets/logo-lockup-light.svg`](assets/logo-lockup-light.svg) | Horizontal README header lockups |
+| [`assets/demo.gif`](assets/demo.gif) | Animated terminal-to-Discord pipeline demo |
+| [`assets/social-preview.png`](assets/social-preview.png) | `1280×640` GitHub Social Preview banner |
 
 ## Development
 ```bash

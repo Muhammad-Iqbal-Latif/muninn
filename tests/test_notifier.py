@@ -49,6 +49,7 @@ def test_high_score_pings_user_and_uses_green_embed() -> None:
     assert "<@1234567890>" in payload["content"]
     assert payload["allowed_mentions"] == {"users": ["1234567890"]}
     assert payload["embeds"][0]["color"] == COLOR_DREAM_MATCH
+    assert payload["avatar_url"].endswith("/assets/logo.png")
     assert payload["embeds"][0]["url"] == "https://example.com/redteam"
     assert "https://example.com/redteam" in payload["embeds"][0]["description"]
     direct_fields = [f for f in payload["embeds"][0]["fields"] if f["name"] == "Direct Job Posting"]

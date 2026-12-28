@@ -17,6 +17,7 @@ COLOR_STRONG_MATCH = 0x1ABC9C  # Teal (8)
 COLOR_GOOD_MATCH = 0x5865F2  # Discord Blurple (<=7)
 COLOR_LOGS_OK = 0x3498DB  # Blue
 COLOR_LOGS_WARN = 0xE67E22  # Orange
+MUNINN_AVATAR_URL = "https://raw.githubusercontent.com/Muhammad-Iqbal-Latif/muninn/main/assets/logo.png"
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -115,6 +116,7 @@ def build_job_webhook_payload(
 
     payload: dict[str, Any] = {
         "username": "Muninn",
+        "avatar_url": MUNINN_AVATAR_URL,
         "content": _truncate(content, 1900),
         "embeds": [embed],
     }
@@ -143,6 +145,7 @@ def build_summary_webhook_payload(stats: RunStats) -> dict[str, Any]:
 
     return {
         "username": "Muninn • Logs",
+        "avatar_url": MUNINN_AVATAR_URL,
         "embeds": [
             {
                 "title": "Muninn Scout Run Completed" + (" (with warnings)" if has_errors else ""),
