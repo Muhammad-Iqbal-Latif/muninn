@@ -5,9 +5,9 @@ import logging
 
 import httpx
 
-from job_hunter.models import JobPosting
-from job_hunter.prefilter import is_cyber_title
-from job_hunter.sources.base import JobSource, html_to_text
+from muninn.models import JobPosting
+from muninn.prefilter import is_cyber_title
+from muninn.sources.base import JobSource, html_to_text
 
 logger = logging.getLogger(__name__)
 GREENHOUSE_API_BASE = "https://boards-api.greenhouse.io/v1/boards"

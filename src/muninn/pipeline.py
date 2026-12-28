@@ -6,15 +6,15 @@ from datetime import UTC, datetime
 
 import httpx
 
-from job_hunter.config import Settings
-from job_hunter.cv_loader import load_cv_text
-from job_hunter.matcher import JobMatcher
-from job_hunter.models import JobEvaluation, JobPosting, RunStats
-from job_hunter.notifier import DiscordNotifier
-from job_hunter.prefilter import evaluate_prefilter
-from job_hunter.sources import build_sources
-from job_hunter.sources.base import JobSource
-from job_hunter.storage import JobStorage
+from muninn.config import Settings
+from muninn.cv_loader import load_cv_text
+from muninn.matcher import JobMatcher
+from muninn.models import JobEvaluation, JobPosting, RunStats
+from muninn.notifier import DiscordNotifier
+from muninn.prefilter import evaluate_prefilter
+from muninn.sources import build_sources
+from muninn.sources.base import JobSource
+from muninn.storage import JobStorage
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +60,7 @@ async def run_pipeline(
     notify_cap = notify_limit if notify_limit is not None else settings.max_notifications_per_run
 
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; job-hunter-ai/0.2; +https://github.com/job-hunter-ai)"
+        "User-Agent": "Mozilla/5.0 (compatible; muninn/0.1; +https://github.com/Muhammad-Iqbal-Latif/muninn)"
     }
 
     owns_client = client_override is None

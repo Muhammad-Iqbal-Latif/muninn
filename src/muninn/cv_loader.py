@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-from job_hunter.config import Settings
+from muninn.config import Settings
 
 
 def load_cv_text(settings: Settings) -> str:

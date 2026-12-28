@@ -15,5 +15,5 @@ RUN pip install --no-cache-dir . \
 
 USER appuser
 
-ENTRYPOINT ["job-hunter"]
+ENTRYPOINT ["muninn"]
 CMD ["run"]

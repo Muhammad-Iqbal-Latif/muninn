@@ -1,5 +1,5 @@
-from job_hunter.models import JobPosting, canonicalize_url
-from job_hunter.prefilter import evaluate_prefilter
+from muninn.models import JobPosting, canonicalize_url
+from muninn.prefilter import evaluate_prefilter
 
 
 def _make_job(**overrides: object) -> JobPosting:

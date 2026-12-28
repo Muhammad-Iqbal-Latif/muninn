@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from job_hunter.models import JobPosting, is_valid_http_url
+from muninn.models import JobPosting, is_valid_http_url
 
 # High-signal cybersecurity keywords (title, tags, or description)
 STRONG_CYBER_KEYWORDS: tuple[str, ...] = (

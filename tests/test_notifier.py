@@ -1,9 +1,9 @@
 import httpx
 import respx
 
-from job_hunter.config import Settings
-from job_hunter.models import JobEvaluation, JobPosting, RunStats
-from job_hunter.notifier import (
+from muninn.config import Settings
+from muninn.models import JobEvaluation, JobPosting, RunStats
+from muninn.notifier import (
     COLOR_DREAM_MATCH,
     COLOR_GOOD_MATCH,
     COLOR_LOGS_WARN,

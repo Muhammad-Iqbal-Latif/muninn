@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from job_hunter.models import JobEvaluation, JobPosting, RunStats
-from job_hunter.storage import JobStorage
+from muninn.models import JobEvaluation, JobPosting, RunStats
+from muninn.storage import JobStorage
 
 
 def test_deduplicates_by_canonical_url_and_company_title(tmp_path: Path) -> None:

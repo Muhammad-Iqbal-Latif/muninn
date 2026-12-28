@@ -1,22 +1,22 @@
 from __future__ import annotations
 
-from job_hunter.config import Settings
-from job_hunter.sources.adzuna import AdzunaSource
-from job_hunter.sources.arbeitnow import ArbeitnowSource
-from job_hunter.sources.ashby import AshbySource
-from job_hunter.sources.base import JobSource
-from job_hunter.sources.gmail_alerts import GmailAlertSource
-from job_hunter.sources.greenhouse import GreenhouseSource
-from job_hunter.sources.himalayas import HimalayasSource
-from job_hunter.sources.jobicy import JobicySource
-from job_hunter.sources.jsearch import JSearchSource
-from job_hunter.sources.lever import LeverSource
-from job_hunter.sources.reed import ReedSource
-from job_hunter.sources.remoteok import RemoteOKSource
-from job_hunter.sources.remotive import RemotiveSource
-from job_hunter.sources.rss import RSSSource
-from job_hunter.sources.smartrecruiters import SmartRecruitersSource
-from job_hunter.sources.workingnomads import WorkingNomadsSource
+from muninn.config import Settings
+from muninn.sources.adzuna import AdzunaSource
+from muninn.sources.arbeitnow import ArbeitnowSource
+from muninn.sources.ashby import AshbySource
+from muninn.sources.base import JobSource
+from muninn.sources.gmail_alerts import GmailAlertSource
+from muninn.sources.greenhouse import GreenhouseSource
+from muninn.sources.himalayas import HimalayasSource
+from muninn.sources.jobicy import JobicySource
+from muninn.sources.jsearch import JSearchSource
+from muninn.sources.lever import LeverSource
+from muninn.sources.reed import ReedSource
+from muninn.sources.remoteok import RemoteOKSource
+from muninn.sources.remotive import RemotiveSource
+from muninn.sources.rss import RSSSource
+from muninn.sources.smartrecruiters import SmartRecruitersSource
+from muninn.sources.workingnomads import WorkingNomadsSource
 
 
 def build_sources(settings: Settings) -> list[JobSource]:

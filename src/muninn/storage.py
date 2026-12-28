@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from job_hunter.models import JobEvaluation, JobPosting, RunStats
+from muninn.models import JobEvaluation, JobPosting, RunStats
 
 MIGRATION_COLUMNS: dict[str, str] = {
     "description": "TEXT",

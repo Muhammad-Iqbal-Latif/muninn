@@ -7,8 +7,8 @@ from typing import Any
 
 import httpx
 
-from job_hunter.config import Settings
-from job_hunter.models import JobEvaluation, JobPosting, RunStats
+from muninn.config import Settings
+from muninn.models import JobEvaluation, JobPosting, RunStats
 
 logger = logging.getLogger(__name__)
 
@@ -109,12 +109,12 @@ def build_job_webhook_payload(
         ),
         "color": _score_color(evaluation.score),
         "fields": fields,
-        "footer": {"text": f"Source: {job.source} • Job Hunter AI"},
+        "footer": {"text": f"Source: {job.source} • Muninn"},
         "timestamp": datetime.now(UTC).isoformat(),
     }
 
     payload: dict[str, Any] = {
-        "username": "Job Hunter AI",
+        "username": "Muninn",
         "content": _truncate(content, 1900),
         "embeds": [embed],
     }
@@ -142,10 +142,10 @@ def build_summary_webhook_payload(stats: RunStats) -> dict[str, Any]:
         fields.append({"name": "LLM Errors", "value": str(stats.llm_errors), "inline": True})
 
     return {
-        "username": "Job Hunter AI • Logs",
+        "username": "Muninn • Logs",
         "embeds": [
             {
-                "title": "Job Hunt Run Completed" + (" (with warnings)" if has_errors else ""),
+                "title": "Muninn Scout Run Completed" + (" (with warnings)" if has_errors else ""),
                 "color": COLOR_LOGS_WARN if has_errors else COLOR_LOGS_OK,
                 "fields": fields,
                 "timestamp": stats.finished_at or datetime.now(UTC).isoformat(),
@@ -208,7 +208,7 @@ class DiscordNotifier:
             source="test",
             external_id="test-001",
             title="Junior Penetration Tester / SOC Automation Analyst (Test Alert)",
-            company="Job Hunter AI",
+            company="Muninn",
             location="Islamabad, Pakistan / Worldwide Remote",
             url="https://github.com",
             salary="$1,500 - $2,500 / month",

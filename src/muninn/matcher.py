@@ -8,8 +8,8 @@ from typing import Any
 
 import httpx
 
-from job_hunter.config import Settings
-from job_hunter.models import JobEvaluation, JobPosting
+from muninn.config import Settings
+from muninn.models import JobEvaluation, JobPosting
 
 logger = logging.getLogger(__name__)
 
@@ -293,8 +293,8 @@ class JobMatcher:
             url = OPENROUTER_API_URL
             model = self.settings.openrouter_model
             headers["Authorization"] = f"Bearer {self.settings.openrouter_api_key}"
-            headers["HTTP-Referer"] = "https://github.com/job-hunter-ai"
-            headers["X-Title"] = "Job Hunter AI"
+            headers["HTTP-Referer"] = "https://github.com/Muhammad-Iqbal-Latif/muninn"
+            headers["X-Title"] = "Muninn"
         else:
             url = f"{self.settings.ollama_base_url.rstrip('/')}/chat/completions"
             model = self.settings.ollama_model

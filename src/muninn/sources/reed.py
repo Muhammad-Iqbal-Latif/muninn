@@ -4,8 +4,8 @@ import logging
 
 import httpx
 
-from job_hunter.models import JobPosting
-from job_hunter.sources.base import JobSource, html_to_text
+from muninn.models import JobPosting
+from muninn.sources.base import JobSource, html_to_text
 
 logger = logging.getLogger(__name__)
 REED_API_URL = "https://www.reed.co.uk/api/1.0/search"

@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 import httpx
 from bs4 import BeautifulSoup
 
-from job_hunter.models import JobPosting
+from muninn.models import JobPosting
 
 BLOCK_TAGS = ("p", "br", "li", "div", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section")
 

@@ -12,8 +12,8 @@ from email.message import Message
 import httpx
 from bs4 import BeautifulSoup
 
-from job_hunter.models import JobPosting
-from job_hunter.sources.base import JobSource
+from muninn.models import JobPosting
+from muninn.sources.base import JobSource
 
 logger = logging.getLogger(__name__)
 

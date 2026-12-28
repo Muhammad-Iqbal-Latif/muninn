@@ -4,11 +4,11 @@ from pathlib import Path
 import httpx
 import respx
 
-from job_hunter.config import Settings
-from job_hunter.matcher import GEMINI_API_BASE
-from job_hunter.models import JobPosting
-from job_hunter.pipeline import run_pipeline
-from job_hunter.sources.base import JobSource
+from muninn.config import Settings
+from muninn.matcher import GEMINI_API_BASE
+from muninn.models import JobPosting
+from muninn.pipeline import run_pipeline
+from muninn.sources.base import JobSource
 
 
 class FakeWorkingSource(JobSource):

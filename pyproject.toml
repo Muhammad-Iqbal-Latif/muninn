@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "job-hunter-ai"
+name = "muninn"
 version = "0.1.0"
-description = "Automated AI-powered cybersecurity job hunter with structured LLM matching, SQLite deduplication, and Discord alerts."
+description = "Muninn — Automated 24/7 AI cybersecurity job scout with SQLite memory, strict remote filtering, and Discord alerts."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -27,10 +27,10 @@ dev = [
 ]
 
 [project.scripts]
-job-hunter = "job_hunter.cli:main"
+muninn = "muninn.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/job_hunter"]
+packages = ["src/muninn"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -1,4 +1,4 @@
-name: Job Hunter AI
+name: Muninn
 
 on:
   schedule:
@@ -20,7 +20,7 @@ on:
         default: "3"
 
 concurrency:
-  group: job-hunter-run
+  group: muninn-run
   cancel-in-progress: false
 
 jobs:
@@ -36,16 +36,17 @@ jobs:
       - name: Install package
         run: pip install .
 
-      - name: Restore SQLite deduplication & queue DB
+      - name: Restore SQLite memory & queue DB
         id: cache-restore
         uses: actions/cache/restore@v4
         with:
           path: data/jobs.db
-          key: job-hunter-db-${{ github.run_id }}
+          key: muninn-db-${{ github.run_id }}
           restore-keys: |
+            muninn-db-
             job-hunter-db-
 
-      - name: Run Job Hunter pipeline
+      - name: Run Muninn scout pipeline
         env:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -79,11 +80,11 @@ jobs:
           if [ -n "${{ inputs.notify_limit }}" ]; then
             EXTRA_ARGS="$EXTRA_ARGS --notify-limit ${{ inputs.notify_limit }}"
           fi
-          job-hunter run $EXTRA_ARGS
+          muninn run $EXTRA_ARGS
 
-      - name: Save updated SQLite deduplication & queue DB
+      - name: Save updated SQLite memory & queue DB
         if: always() && inputs.dry_run != true
         uses: actions/cache/save@v4
         with:
           path: data/jobs.db
-          key: job-hunter-db-${{ github.run_id }}
+          key: muninn-db-${{ github.run_id }}

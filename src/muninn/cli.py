@@ -8,11 +8,11 @@ import sys
 
 import httpx
 
-from job_hunter.config import Settings
-from job_hunter.cv_loader import load_cv_text
-from job_hunter.notifier import DiscordNotifier
-from job_hunter.pipeline import run_pipeline
-from job_hunter.storage import JobStorage
+from muninn.config import Settings
+from muninn.cv_loader import load_cv_text
+from muninn.notifier import DiscordNotifier
+from muninn.pipeline import run_pipeline
+from muninn.storage import JobStorage
 
 
 def _configure_logging(verbose: bool) -> None:
@@ -51,7 +51,7 @@ def _cmd_watch(args: argparse.Namespace) -> int:
     """Run 24/7 continuous polling every N minutes (default: 12 min)."""
     settings = Settings()
     interval_mins = args.interval or settings.watch_interval_minutes
-    logger = logging.getLogger("job_hunter.watch")
+    logger = logging.getLogger("muninn.watch")
 
     async def _loop() -> None:
         stop_event = asyncio.Event()
@@ -126,7 +126,7 @@ def _cmd_stats(_: argparse.Namespace) -> int:
     print(f"Status breakdown: {summary['by_status']}")
     print("\nTop Eligible Matches:")
     if not summary["top_matches"]:
-        print("  (none yet — run `job-hunter run` first)")
+        print("  (none yet — run `muninn run` first)")
     for row in summary["top_matches"]:
         print(
             f"  [{row['score']}/10 | {row['status']}] {row['title']} @ {row['company']} "
@@ -151,8 +151,8 @@ def _cmd_show_cv(_: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="job-hunter",
-        description="Automated AI cybersecurity job hunter with Discord notifications.",
+        prog="muninn",
+        description="Muninn — Automated 24/7 AI cybersecurity job scout with Discord alerts.",
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging.")
     sub = parser.add_subparsers(dest="command", required=True)

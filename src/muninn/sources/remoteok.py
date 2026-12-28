@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import httpx
 
-from job_hunter.models import JobPosting
-from job_hunter.sources.base import JobSource, html_to_text
+from muninn.models import JobPosting
+from muninn.sources.base import JobSource, html_to_text
 
 REMOTEOK_API_URL = "https://remoteok.com/api"
 

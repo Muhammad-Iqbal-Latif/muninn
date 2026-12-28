@@ -2,22 +2,22 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-INTERVAL="${1:-12}"
+INTERVAL="${1:-15}"
 UNIT_DIR="${HOME}/.config/systemd/user"
-UNIT_FILE="${UNIT_DIR}/job-hunter-ai.service"
+UNIT_FILE="${UNIT_DIR}/muninn.service"
 
 mkdir -p "${UNIT_DIR}"
 
 cat > "${UNIT_FILE}" <<EOF
 [Unit]
-Description=Job Hunter AI 24/7 Cybersecurity Job Monitor
+Description=Muninn 24/7 AI Cybersecurity Job Scout
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=${PROJECT_DIR}
-ExecStart=${PROJECT_DIR}/.venv/bin/job-hunter watch --interval ${INTERVAL}
+ExecStart=${PROJECT_DIR}/.venv/bin/muninn watch --interval ${INTERVAL}
 Restart=on-failure
 RestartSec=30
 
@@ -26,8 +26,8 @@ WantedBy=default.target
 EOF
 
 systemctl --user daemon-reload
-systemctl --user enable --now job-hunter-ai.service
+systemctl --user enable --now muninn.service
 
-echo "Installed and started job-hunter-ai.service (interval: ${INTERVAL} min)."
-echo "Check logs: journalctl --user -u job-hunter-ai.service -f"
-echo "Stop anytime: systemctl --user disable --now job-hunter-ai.service"
+echo "Installed and started muninn.service (interval: ${INTERVAL} min)."
+echo "Check logs: journalctl --user -u muninn.service -f"
+echo "Stop anytime: systemctl --user disable --now muninn.service"

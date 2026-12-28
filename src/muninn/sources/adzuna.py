@@ -4,8 +4,8 @@ import logging
 
 import httpx
 
-from job_hunter.models import JobPosting
-from job_hunter.sources.base import JobSource, html_to_text
+from muninn.models import JobPosting
+from muninn.sources.base import JobSource, html_to_text
 
 logger = logging.getLogger(__name__)
 ADZUNA_API_BASE = "https://api.adzuna.com/v1/api/jobs"

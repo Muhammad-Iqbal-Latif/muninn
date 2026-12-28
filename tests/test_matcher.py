@@ -4,9 +4,9 @@ import httpx
 import pytest
 import respx
 
-from job_hunter.config import Settings
-from job_hunter.matcher import GEMINI_API_BASE, GROQ_API_URL, JobMatcher
-from job_hunter.models import JobPosting
+from muninn.config import Settings
+from muninn.matcher import GEMINI_API_BASE, GROQ_API_URL, JobMatcher
+from muninn.models import JobPosting
 
 SAMPLE_EVAL_JSON = {
     "score": 9,

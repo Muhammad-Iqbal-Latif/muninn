@@ -4,8 +4,8 @@ import logging
 
 import httpx
 
-from job_hunter.models import JobPosting
-from job_hunter.sources.base import JobSource, html_to_text
+from muninn.models import JobPosting
+from muninn.sources.base import JobSource, html_to_text
 
 logger = logging.getLogger(__name__)
 JSEARCH_API_URL = "https://jsearch.p.rapidapi.com/search"

@@ -1,18 +1,18 @@
 import httpx
 import respx
 
-from job_hunter.sources.adzuna import ADZUNA_API_BASE, AdzunaSource
-from job_hunter.sources.ashby import ASHBY_API_BASE, AshbySource
-from job_hunter.sources.gmail_alerts import parse_alert_email
-from job_hunter.sources.greenhouse import GREENHOUSE_API_BASE, GreenhouseSource
-from job_hunter.sources.himalayas import HIMALAYAS_API_URL, HimalayasSource
-from job_hunter.sources.lever import LEVER_API_BASE, LeverSource
-from job_hunter.sources.reed import REED_API_URL, ReedSource
-from job_hunter.sources.remoteok import REMOTEOK_API_URL, RemoteOKSource
-from job_hunter.sources.remotive import REMOTIVE_API_URL, RemotiveSource
-from job_hunter.sources.rss import RSSSource
-from job_hunter.sources.smartrecruiters import SMARTRECRUITERS_API_BASE, SmartRecruitersSource
-from job_hunter.sources.workingnomads import WORKINGNOMADS_API_URL, WorkingNomadsSource
+from muninn.sources.adzuna import ADZUNA_API_BASE, AdzunaSource
+from muninn.sources.ashby import ASHBY_API_BASE, AshbySource
+from muninn.sources.gmail_alerts import parse_alert_email
+from muninn.sources.greenhouse import GREENHOUSE_API_BASE, GreenhouseSource
+from muninn.sources.himalayas import HIMALAYAS_API_URL, HimalayasSource
+from muninn.sources.lever import LEVER_API_BASE, LeverSource
+from muninn.sources.reed import REED_API_URL, ReedSource
+from muninn.sources.remoteok import REMOTEOK_API_URL, RemoteOKSource
+from muninn.sources.remotive import REMOTIVE_API_URL, RemotiveSource
+from muninn.sources.rss import RSSSource
+from muninn.sources.smartrecruiters import SMARTRECRUITERS_API_BASE, SmartRecruitersSource
+from muninn.sources.workingnomads import WORKINGNOMADS_API_URL, WorkingNomadsSource
 
 
 @respx.mock
