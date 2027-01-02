@@ -58,9 +58,12 @@ def build_job_webhook_payload(
         "too_senior": "Too Senior",
     }
     arrangement_map = {
+        "islamabad_onsite_hybrid": "Islamabad / Rawalpindi (Onsite / Hybrid)",
+        "remote_eligible": "100% Remote (Open from Islamabad)",
         "pakistan_onsite_hybrid": "Pakistan (Onsite / Hybrid)",
-        "pakistan_remote": "Pakistan (Remote)",
+        "pakistan_remote": "100% Remote (Pakistan)",
         "foreign_remote_eligible": "100% Remote (International)",
+        "ineligible_non_isb_onsite_hybrid": "Non-Islamabad Onsite/Hybrid",
         "ineligible_foreign_onsite_hybrid": "Foreign Onsite/Hybrid",
         "ineligible_geo_locked": "Geo-Locked",
     }
@@ -84,6 +87,21 @@ def build_job_webhook_payload(
 
     if job.salary:
         fields.append({"name": "Salary", "value": _truncate(job.salary, 200), "inline": True})
+
+    freshness_parts: list[str] = []
+    if job.published_at:
+        freshness_parts.append(f"Posted: {job.published_at}")
+    if job.applicants_count is not None:
+        badge = " (Early Applicant!)" if job.applicants_count <= 25 else ""
+        freshness_parts.append(f"{job.applicants_count} applicants{badge}")
+    if freshness_parts:
+        fields.append(
+            {
+                "name": "Freshness & Competition",
+                "value": _truncate(" • ".join(freshness_parts), 200),
+                "inline": True,
+            }
+        )
 
     fields.append(
         {

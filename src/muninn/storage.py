@@ -14,6 +14,7 @@ MIGRATION_COLUMNS: dict[str, str] = {
     "tags_json": "TEXT",
     "is_remote": "INTEGER DEFAULT 1",
     "published_at": "TEXT",
+    "applicants_count": "INTEGER",
     "priority": "INTEGER DEFAULT 0",
     "evaluation_json": "TEXT",
 }
@@ -118,6 +119,7 @@ class JobStorage:
             tags=tags,
             is_remote=bool(row["is_remote"]) if row["is_remote"] is not None else True,
             published_at=row["published_at"],
+            applicants_count=row["applicants_count"] if "applicants_count" in row.keys() else None,
         )
 
     def is_duplicate(self, job: JobPosting) -> bool:
@@ -160,8 +162,8 @@ class JobStorage:
             INSERT OR IGNORE INTO seen_jobs (
                 url_hash, content_hash, source, external_id, title, company,
                 location, url, description, salary, tags_json, is_remote,
-                published_at, priority, status, prefilter_reason, first_seen_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'passed', ?)
+                published_at, applicants_count, priority, status, prefilter_reason, first_seen_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'passed', ?)
             """,
             (
                 job.url_hash,
@@ -177,6 +179,7 @@ class JobStorage:
                 json.dumps(job.tags),
                 int(job.is_remote),
                 job.published_at,
+                job.applicants_count,
                 priority,
                 now,
             ),
@@ -220,10 +223,10 @@ class JobStorage:
             INSERT OR REPLACE INTO seen_jobs (
                 url_hash, content_hash, source, external_id, title, company,
                 location, url, description, salary, tags_json, is_remote,
-                published_at, status, prefilter_reason, score, location_eligible,
+                published_at, applicants_count, status, prefilter_reason, score, location_eligible,
                 seniority_fit, recommended_role_track, summary, tailored_pitch,
                 evaluation_json, first_seen_at, notified_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'passed', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'passed', ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 job.url_hash,
@@ -239,6 +242,7 @@ class JobStorage:
                 json.dumps(job.tags),
                 int(job.is_remote),
                 job.published_at,
+                job.applicants_count,
                 status,
                 evaluation.score,
                 int(evaluation.location_eligible),

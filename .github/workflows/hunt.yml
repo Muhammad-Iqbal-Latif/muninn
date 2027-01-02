@@ -41,10 +41,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data/jobs.db
-          key: muninn-db-${{ github.run_id }}
+          key: muninn-db-v2-${{ github.run_id }}
           restore-keys: |
-            muninn-db-
-            job-hunter-db-
+            muninn-db-v2-
 
       - name: Run Muninn scout pipeline
         env:
@@ -57,7 +56,10 @@ jobs:
           DISCORD_LOGS_WEBHOOK_URL: ${{ secrets.DISCORD_LOGS_WEBHOOK_URL }}
           DISCORD_USER_ID: ${{ secrets.DISCORD_USER_ID }}
           CV_TEXT: ${{ secrets.CV_TEXT }}
-          GEO_MODE: ${{ vars.GEO_MODE || 'pakistan_hybrid_foreign_remote' }}
+          GEO_MODE: ${{ vars.GEO_MODE || 'islamabad_hybrid_else_remote' }}
+          MAX_JOB_AGE_HOURS: ${{ vars.MAX_JOB_AGE_HOURS || '72' }}
+          PREFER_FRESH_HOURS: ${{ vars.PREFER_FRESH_HOURS || '24' }}
+          MAX_APPLICANTS: ${{ vars.MAX_APPLICANTS || '60' }}
           TREG_TOKEN: ${{ secrets.TREG_TOKEN }}
           TREG_COOLDOWN_MINUTES: ${{ vars.TREG_COOLDOWN_MINUTES || '60' }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
@@ -89,4 +91,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data/jobs.db
-          key: muninn-db-${{ github.run_id }}
+          key: muninn-db-v2-${{ github.run_id }}

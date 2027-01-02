@@ -124,7 +124,13 @@ async def run_pipeline(
                 seen_in_batch_urls.add(job.url_hash)
                 seen_in_batch_content.add(job.content_hash)
 
-                pre = evaluate_prefilter(job, geo_mode=settings.geo_mode)
+                pre = evaluate_prefilter(
+                    job,
+                    geo_mode=settings.geo_mode,
+                    max_job_age_hours=settings.max_job_age_hours,
+                    prefer_fresh_hours=settings.prefer_fresh_hours,
+                    max_applicants=settings.max_applicants,
+                )
                 if not pre.passed:
                     stats.prefilter_rejected += 1
                     if not dry_run:
@@ -191,7 +197,12 @@ async def run_pipeline(
                     eligible_to_notify = (
                         evaluation.location_eligible
                         and evaluation.work_arrangement
-                        in ("pakistan_onsite_hybrid", "pakistan_remote", "foreign_remote_eligible")
+                        in (
+                            "islamabad_onsite_hybrid",
+                            "remote_eligible",
+                            "pakistan_remote",
+                            "foreign_remote_eligible",
+                        )
                         and evaluation.seniority_fit != "too_senior"
                         and evaluation.score >= settings.min_notify_score
                     )

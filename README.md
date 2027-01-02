@@ -34,8 +34,8 @@
 
 Most job-alert bots dump noisy keyword matches, leak foreign hybrid/onsite roles, or write robotic cover letters. **Muninn** is engineered as a two-stage retrieval + reranking pipeline:
 
-1. **Strict Geography & Work-Mode Guard:** Allows **onsite, hybrid, or remote inside Pakistan**, and **strictly 100% remote outside Pakistan** — blocking foreign hybrid/onsite postings, US/UK security clearances, and single-country residency locks in both Stage-1 and full-description Stage-2 review (up to 14,000 chars).
-2. **Persistent SQLite Memory & Drip Queue:** Deduplicates across boards by canonical URL and normalized `(company, title)` hash, queues candidates by priority, and drips top matches on a steady **15-minute 24/7 cadence** without spamming.
+1. **Strict Islamabad/Rawalpindi-Only Hybrid + Freshness & Early-Applicant Guard:** Allows **onsite or hybrid ONLY in Islamabad/Rawalpindi** (or companies with an Islamabad office) and **strictly 100% remote everywhere else** (including Karachi, Lahore & abroad). Drops stale listings (`>72h`) and overcrowded postings (`>60 applicants`), while prioritizing **<24h fresh** and **early-applicant (<25)** roles.
+2. **Google Dork Discovery Engine + 30+ Direct Sources:** Runs automated `site:linkedin.com/jobs/view`, `site:jobs.ashbyhq.com`, `site:boards.greenhouse.io`, `site:jobs.lever.co`, and `site:rozee.pk` / `site:mustakbil.com` dorks (`time="day"` <24h, negative senior filters) alongside 30+ direct company ATS boards & remote APIs.
 3. **Structured LLM Matching (Zero Paid Subscriptions):** Uses **Gemini (`gemini-3.1-flash-lite`)** with automatic fallback models and strict **Pydantic** schema validation — or swap to **Groq**, **OpenRouter**, or local **Ollama** via one env var.
 4. **Casual, Human Cover Notes + Direct Apply Links:** Drafts short, conversational 3–4 sentence notes tailored to each company (explicitly banning AI clichés) and sends rich Discord cards using the Muninn avatar with clickable direct job-posting URLs.
 
@@ -74,10 +74,10 @@ flowchart LR
   - **We Work Remotely** (full RSS feed)
   - **Remotive**, **RemoteOK**, **Himalayas**, **Arbeitnow**
 - **Treg Unified Agent API (`treg.to`, 350 free calls/day — `:free` endpoints only):**
-  - **LinkedIn Jobs** (`crawl4ai.linkedin.search.jobs:free` — full descriptions + Islamabad/Pakistan & Remote coverage)
-  - **Glassdoor Remote** (`crawl4ai.glassdoor.search.jobs:free`)
-  - **Indeed Remote** (`crawl4ai.indeed.search.jobs:free`)
-  - Protected by SQLite per-source cooldown (`TREG_COOLDOWN_MINUTES=60`) so 24/7 runs never exhaust the daily free tier or spend balance
+  - **Google Dorks (`treg_dorks.py` via `crawl4ai.google.serp.organic:free`):** `<24h` `site:linkedin.com/jobs/view`, `"Be among the first 25 applicants"` gem search, hidden Ashby/Greenhouse/Lever remote roles, and `site:rozee.pk` / `site:mustakbil.com` Islamabad roles
+  - **LinkedIn Jobs** (`crawl4ai.linkedin.search.jobs:free` — full descriptions, exact `applicants_count`, `posted="day"`, Islamabad + Remote)
+  - **Glassdoor Remote** (`crawl4ai.glassdoor.search.jobs:free`) & **Indeed Remote** (`crawl4ai.indeed.search.jobs:free`)
+  - Protected by SQLite per-source cooldown (`TREG_COOLDOWN_MINUTES=60`, 12 calls/hr = ~288/350 free calls/day) so 24/7 runs never exhaust the daily free tier or spend balance
 - **Optional Plug-and-Play Adapters (Free Keys):**
   - **Reed.co.uk** (Official UK IT/Cyber API)
   - **Adzuna** (Official UK `gb` + US `us` API)
@@ -100,7 +100,9 @@ Add these Secrets under **Settings → Secrets and variables → Actions**:
 - `TREG_TOKEN` *(optional — unlocks free LinkedIn Islamabad/Remote, Glassdoor & Indeed via `treg.to`)*
 - *(Optional)* `GROQ_API_KEY`, `OPENROUTER_API_KEY` *(automatic LLM failover)*, `DISCORD_LOGS_WEBHOOK_URL`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `REED_API_KEY`, `JSEARCH_API_KEY`, `GMAIL_IMAP_USER`, `GMAIL_IMAP_APP_PASSWORD`
 
-> **Tip for exact 15-min cloud runs (zero GitHub cron throttling):** Create a free account at [cron-job.org](https://cron-job.org) and schedule a `POST` every 15 minutes to `https://api.github.com/repos/Muhammad-Iqbal-Latif/muninn/actions/workflows/hunt.yml/dispatches` with body `{"ref":"main"}` and a fine-grained GitHub PAT (`Actions: Read & Write`).
+> **Exact 10–15 min 24/7 cloud triggers (zero local machine footprint & zero GitHub cron throttling):**
+> - **Option 1 (60s Web UI — Free):** Sign up at [cron-job.org](https://cron-job.org) → Create cron every **10 or 15 min** → `POST https://api.github.com/repos/Muhammad-Iqbal-Latif/muninn/actions/workflows/hunt.yml/dispatches` with header `Authorization: Bearer <FINE_GRAINED_PAT>` (`Actions: Read & Write` on `muninn`), `Accept: application/vnd.github+json`, and body `{"ref":"main"}`.
+> - **Option 2 (Cloudflare Workers — Free 100k req/day):** Deploy [`infra/cloudflare-trigger/`](infra/cloudflare-trigger/README.md) (`npx wrangler deploy`) for exact `*/15 * * * *` (or `*/10 * * * *`) cloud cron triggers.
 
 ### Option B: Always-On 24/7 Container (VPS / Oracle Cloud Always Free / Railway)
 ```bash

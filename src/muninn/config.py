@@ -65,11 +65,18 @@ class Settings(BaseSettings):
     cv_text: str = ""
     candidate_city: str = "Islamabad"
     candidate_country: str = "Pakistan"
-    # "pakistan_hybrid_foreign_remote": Onsite/Hybrid/Remote allowed inside Pakistan;
-    # STRICTLY 100% Remote ONLY outside Pakistan (rejects all foreign hybrid/onsite/geo-locked roles).
-    geo_mode: Literal["pakistan_hybrid_foreign_remote", "pakistan_and_worldwide_only"] = (
-        "pakistan_hybrid_foreign_remote"
-    )
+    # "islamabad_hybrid_else_remote": Onsite/Hybrid allowed ONLY in Islamabad/Rawalpindi
+    # (or companies with an Islamabad office); strictly 100% Remote everywhere else (including Karachi/Lahore & abroad).
+    geo_mode: Literal[
+        "islamabad_hybrid_else_remote",
+        "pakistan_hybrid_foreign_remote",
+        "pakistan_and_worldwide_only",
+    ] = "islamabad_hybrid_else_remote"
+
+    # Freshness & low-applicant quality controls
+    max_job_age_hours: int = Field(default=72, ge=6, le=720)
+    prefer_fresh_hours: int = Field(default=24, ge=1, le=168)
+    max_applicants: int = Field(default=60, ge=5, le=2000)
 
     # Matching, drip-feed, and 24/7 watch controls
     min_notify_score: int = Field(default=7, ge=1, le=10)
@@ -128,8 +135,11 @@ class Settings(BaseSettings):
     @property
     def enabled_source_list(self) -> list[str]:
         sources = parse_csv(self.enabled_sources)
-        if self.treg_token and "treg" not in sources:
-            sources.append("treg")
+        if self.treg_token:
+            if "treg" not in sources:
+                sources.append("treg")
+            if "treg_dorks" not in sources:
+                sources.append("treg_dorks")
         if self.adzuna_app_id and self.adzuna_app_key and "adzuna" not in sources:
             sources.append("adzuna")
         if self.reed_api_key and "reed" not in sources:
@@ -190,6 +200,7 @@ class Settings(BaseSettings):
         cooldowns: dict[str, int] = {}
         if self.treg_cooldown_minutes > 0:
             cooldowns["treg"] = self.treg_cooldown_minutes
+            cooldowns["treg_dorks"] = self.treg_cooldown_minutes
         return cooldowns
 
     @property

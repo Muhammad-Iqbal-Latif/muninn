@@ -11,7 +11,7 @@ from muninn.models import JobPosting
 SAMPLE_EVAL_JSON = {
     "score": 9,
     "recommended_role_track": "SOC / Incident Response",
-    "work_arrangement": "pakistan_onsite_hybrid",
+    "work_arrangement": "islamabad_onsite_hybrid",
     "location_eligible": True,
     "location_reason": "Hybrid in Islamabad, Pakistan.",
     "seniority_fit": "great",

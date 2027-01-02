@@ -25,10 +25,9 @@ GEMINI_RESPONSE_SCHEMA: dict[str, Any] = {
         "work_arrangement": {
             "type": "STRING",
             "enum": [
-                "pakistan_onsite_hybrid",
-                "pakistan_remote",
-                "foreign_remote_eligible",
-                "ineligible_foreign_onsite_hybrid",
+                "islamabad_onsite_hybrid",
+                "remote_eligible",
+                "ineligible_non_isb_onsite_hybrid",
                 "ineligible_geo_locked",
             ],
         },
@@ -82,20 +81,18 @@ def build_prompt(cv_text: str, job: JobPosting, settings: Settings) -> tuple[str
         f"living in {settings.candidate_city}, {settings.candidate_country}. "
         "Return ONLY valid JSON matching the exact schema requested.\n\n"
         "STRICT LOCATION & WORK ARRANGEMENT RULES (READ THE ENTIRE DESCRIPTION CAREFULLY):\n"
-        f"1. The candidate CANNOT travel or relocate abroad right now (lives in {settings.candidate_city}, {settings.candidate_country}).\n"
-        "2. Inside Pakistan (Islamabad, Rawalpindi, Lahore, Karachi, Pakistan):\n"
-        "   - Onsite or Hybrid -> work_arrangement='pakistan_onsite_hybrid', location_eligible=true.\n"
-        "   - Remote in Pakistan -> work_arrangement='pakistan_remote', location_eligible=true.\n"
-        "3. Outside Pakistan (US, UK, EU, Canada, Australia, Global, etc.):\n"
-        "   - MUST BE STRICTLY 100% REMOTE with NO office visits, NO hybrid days, NO relocation, and NO country-residency lock!\n"
-        "   - If the location OR ANYWHERE in the description mentions Hybrid, On-site, In-office, "
-        "1-5 days/week in office, commuting, or relocation outside Pakistan -> "
-        "set work_arrangement='ineligible_foreign_onsite_hybrid', location_eligible=false, and cap score <= 4.\n"
-        "   - If the role is remote BUT requires US/UK/EU/Canada/Australia residency, local work authorization, "
+        f"1. The candidate lives in {settings.candidate_city}, {settings.candidate_country} and CANNOT commute to Karachi/Lahore or relocate abroad.\n"
+        "2. Onsite or Hybrid is ONLY eligible in Islamabad or Rawalpindi (OR if the description explicitly states the company has an office in Islamabad/Rawalpindi where the candidate can work):\n"
+        "   - If onsite/hybrid in Islamabad or Rawalpindi (or company offers an Islamabad office option) -> work_arrangement='islamabad_onsite_hybrid', location_eligible=true.\n"
+        "3. Everywhere else — INCLUDING Karachi, Lahore, Faisalabad, Multan, Peshawar, AND ALL foreign countries (US, UK, EU, Canada, Australia, UAE, Singapore, etc.):\n"
+        "   - MUST BE STRICTLY 100% REMOTE with NO office visits, NO hybrid days, NO commuting, and NO country-residency lock!\n"
+        "   - If a role in Karachi, Lahore, or abroad is Onsite, Hybrid, In-office, 1-5 days/week in office, or requires relocation -> "
+        "set work_arrangement='ineligible_non_isb_onsite_hybrid', location_eligible=false, and cap score <= 4.\n"
+        "   - If a foreign role is remote BUT requires US/UK/EU/Canada/Australia residency, local work authorization, "
         "citizenship, or security clearance (Secret/TS-SCI/SC/DV) -> "
         "set work_arrangement='ineligible_geo_locked', location_eligible=false, and cap score <= 4.\n"
-        "   - ONLY set work_arrangement='foreign_remote_eligible' and location_eligible=true when the role is "
-        "genuinely 100% remote and open to remote/international/worldwide/EMEA/APAC/contractor candidates from Pakistan.\n\n"
+        "   - ONLY set work_arrangement='remote_eligible' and location_eligible=true when the role is "
+        "genuinely 100% remote and open to a candidate working remotely from Islamabad, Pakistan.\n\n"
         "SENIORITY & SCORING RULES:\n"
         "4. Candidate profile: B.S. Cyber Security undergraduate (graduating July 2027) with Android/API VAPT "
         "internship (Watchium), SOC/Wazuh-n8n internship (ITSOLERA), CRTA cert, TryHackMe Top 1%, and "
@@ -128,6 +125,8 @@ def build_prompt(cv_text: str, job: JobPosting, settings: Settings) -> tuple[str
         f"Location: {job.location}\n"
         f"Remote flag: {job.is_remote}\n"
         f"Salary: {job.salary or 'Not listed'}\n"
+        f"Posted: {job.published_at or 'Unknown'}\n"
+        f"Applicants: {job.applicants_count if job.applicants_count is not None else 'Unknown'}\n"
         f"Tags: {', '.join(job.tags) if job.tags else 'None'}\n"
         f"Source: {job.source}\n"
         f"URL: {job.url}\n\n"

@@ -1,0 +1,13 @@
+name = "muninn-cron-trigger"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+# Exact 15-minute cloud cron (change to "*/10 * * * *" for every 10 minutes)
+crons = ["*/15 * * * *"]
+
+[vars]
+GITHUB_OWNER = "Muhammad-Iqbal-Latif"
+GITHUB_REPO = "muninn"
+WORKFLOW_FILE = "hunt.yml"
+GIT_REF = "main"

@@ -19,6 +19,7 @@ from muninn.sources.treg import (
     TREG_LINKEDIN_TOOL,
     TregSource,
 )
+from muninn.sources.treg_dorks import TREG_SERP_ENDPOINT, DorkQuery, TregDorkSource
 from muninn.sources.workingnomads import WORKINGNOMADS_API_URL, WorkingNomadsSource
 
 
@@ -419,3 +420,45 @@ async def test_treg_source_fetches_free_linkedin_glassdoor_and_indeed() -> None:
     assert jobs[0].location == "Islamabad, Pakistan"
     assert jobs[1].source == "treg:glassdoor"
     assert jobs[2].source == "treg:indeed"
+
+
+@respx.mock
+async def test_treg_dork_source_parses_linkedin_and_filters_non_job_domains() -> None:
+    serp_route = respx.get(TREG_SERP_ENDPOINT).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "rows": [
+                    {
+                        "title": "CyberShield hiring Junior SOC Analyst in Islamabad | LinkedIn",
+                        "url": "https://pk.linkedin.com/jobs/view/junior-soc-analyst-at-cybershield-999111",
+                        "snippet": "Islamabad, Pakistan • 8 hours ago • Be among the first 25 applicants. Wazuh and ELK.",
+                    },
+                    {
+                        "title": "Random Blog Post About Cybersecurity",
+                        "url": "https://randomblog.example.com/cybersecurity-guide",
+                        "snippet": "Not a real job board.",
+                    },
+                ]
+            },
+        )
+    )
+
+    dork = DorkQuery(
+        label="linkedin-isb-24h",
+        query='site:linkedin.com/jobs/view "SOC analyst" "Islamabad"',
+        time_filter="day",
+        country="pk",
+        default_location="Islamabad, Pakistan",
+        default_remote=False,
+        allowed_path_hint="/jobs/view",
+    )
+    async with httpx.AsyncClient() as client:
+        jobs = await TregDorkSource("treg-key", queries=(dork,)).fetch(client)
+
+    assert serp_route.calls[0].request.headers["X-Treg-Token"] == "treg-key"
+    assert len(jobs) == 1
+    assert jobs[0].title == "Junior SOC Analyst"
+    assert jobs[0].company == "CyberShield"
+    assert jobs[0].applicants_count == 15
+    assert jobs[0].source == "dork:linkedin-isb-24h"

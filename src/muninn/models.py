@@ -78,6 +78,7 @@ class JobPosting(BaseModel):
     tags: list[str] = Field(default_factory=list)
     is_remote: bool = True
     published_at: str | None = None
+    applicants_count: int | None = None
 
     @property
     def canonical_url(self) -> str:
@@ -106,20 +107,22 @@ class JobEvaluation(BaseModel):
         )
     )
     work_arrangement: Literal[
+        "islamabad_onsite_hybrid",
+        "remote_eligible",
         "pakistan_onsite_hybrid",
         "pakistan_remote",
         "foreign_remote_eligible",
+        "ineligible_non_isb_onsite_hybrid",
         "ineligible_foreign_onsite_hybrid",
         "ineligible_geo_locked",
     ] = Field(
-        default="foreign_remote_eligible",
+        default="remote_eligible",
         description=(
             "Exact work arrangement verified from the full job description: "
-            "'pakistan_onsite_hybrid' (onsite/hybrid inside Pakistan), "
-            "'pakistan_remote' (remote in Pakistan), "
-            "'foreign_remote_eligible' (strictly 100% remote outside Pakistan with no hybrid/onsite/citizenship/country-lock blocker), "
-            "'ineligible_foreign_onsite_hybrid' (any onsite, hybrid, in-office, or relocation-required role outside Pakistan), "
-            "or 'ineligible_geo_locked' (remote but strictly restricted to US/UK/EU/CA/AU residents, citizens, or security clearances)."
+            "'islamabad_onsite_hybrid' (onsite/hybrid in Islamabad or Rawalpindi, or company has an Islamabad office for this role), "
+            "'remote_eligible' (strictly 100% remote open to a candidate working from Islamabad, Pakistan — whether Pakistani or international), "
+            "'ineligible_non_isb_onsite_hybrid' (onsite/hybrid in Karachi, Lahore, other Pakistani cities without Islamabad office, or abroad), "
+            "or 'ineligible_geo_locked' (remote but restricted to US/UK/EU/CA/AU residents, citizens, or security clearances)."
         ),
     )
     location_eligible: bool = Field(

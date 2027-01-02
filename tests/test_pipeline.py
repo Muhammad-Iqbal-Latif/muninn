@@ -77,7 +77,7 @@ async def test_end_to_end_pipeline_queue_drip_and_deduplication(tmp_path: Path) 
     eval_json = {
         "score": 9,
         "recommended_role_track": "VAPT / Pentesting",
-        "work_arrangement": "foreign_remote_eligible",
+        "work_arrangement": "remote_eligible",
         "location_eligible": True,
         "location_reason": "Strictly 100% remote and open internationally.",
         "seniority_fit": "great",

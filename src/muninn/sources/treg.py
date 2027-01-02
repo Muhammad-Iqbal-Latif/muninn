@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -15,25 +16,36 @@ TREG_LINKEDIN_TOOL = "crawl4ai.linkedin.search.jobs:free"
 TREG_GLASSDOOR_TOOL = "crawl4ai.glassdoor.search.jobs:free"
 TREG_INDEED_TOOL = "crawl4ai.indeed.search.jobs:free"
 
-# Default query plan: 10 free calls per refresh (24 refreshes/day @ 60m cooldown = 240/350 daily free calls)
+# 7 :free calls per refresh (combined with 5 dork calls = 12/hr -> ~288/350 free calls/day!)
+# Prioritizes fresh (<24h "day") and Islamabad/Rawalpindi + Remote postings
 DEFAULT_LINKEDIN_QUERIES: tuple[dict[str, Any], ...] = (
-    {"query": "cyber security", "location": "Islamabad", "posted": "week", "limit": 25},
+    {"query": "cyber security", "location": "Islamabad", "posted": "day", "limit": 25},
     {"query": "SOC analyst", "location": "Islamabad", "posted": "week", "limit": 25},
-    {"query": "penetration tester", "location": "Pakistan", "posted": "week", "limit": 25},
-    {"query": "cybersecurity intern", "location": "Pakistan", "posted": "month", "limit": 25},
-    {"query": "junior cybersecurity", "location": "Remote", "posted": "week", "limit": 25},
-    {"query": "application security intern", "location": "Remote", "posted": "week", "limit": 25},
+    {"query": "penetration tester", "location": "Islamabad", "posted": "week", "limit": 25},
+    {"query": "cybersecurity intern", "location": "Islamabad", "posted": "week", "limit": 25},
+    {"query": "junior cybersecurity", "location": "Remote", "posted": "day", "limit": 25},
 )
 
 DEFAULT_GLASSDOOR_QUERIES: tuple[dict[str, Any], ...] = (
     {"query": "cybersecurity", "remote": True, "limit": 25},
-    {"query": "penetration tester", "remote": True, "limit": 25},
 )
 
 DEFAULT_INDEED_QUERIES: tuple[dict[str, Any], ...] = (
     {"query": "junior cybersecurity", "location": "Remote", "limit": 25},
-    {"query": "SOC analyst", "location": "Remote", "limit": 25},
 )
+
+APPLICANTS_TEXT_RE = re.compile(r"(\d+)\s+applicant", re.IGNORECASE)
+
+
+def _parse_applicants_count(row: dict[str, Any]) -> int | None:
+    raw_count = row.get("applicants_count")
+    if isinstance(raw_count, int):
+        return raw_count
+    raw_text = str(row.get("applicants") or "")
+    if "be among the first 25" in raw_text.lower():
+        return 15
+    m = APPLICANTS_TEXT_RE.search(raw_text)
+    return int(m.group(1)) if m else None
 
 
 def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) -> JobPosting | None:
@@ -46,8 +58,10 @@ def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) ->
     location = str(row.get("location") or ("Remote" if default_remote else "Unknown")).strip()
 
     is_remote_raw = row.get("remote")
-    is_remote = bool(is_remote_raw) if is_remote_raw is not None else (
-        default_remote or "remote" in location.lower() or "remote" in title.lower()
+    is_remote = (
+        bool(is_remote_raw)
+        if is_remote_raw is not None
+        else (default_remote or "remote" in location.lower() or "remote" in title.lower())
     )
 
     desc_raw = str(row.get("description") or row.get("snippet") or "")
@@ -56,6 +70,8 @@ def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) ->
         extra_meta.append(f"Seniority: {row['seniority']}")
     if row.get("employment_type"):
         extra_meta.append(f"Type: {row['employment_type']}")
+    if row.get("applicants"):
+        extra_meta.append(f"Applicants: {row['applicants']}")
     if row.get("industries"):
         extra_meta.append(f"Industry: {row['industries']}")
     if extra_meta:
@@ -63,7 +79,17 @@ def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) ->
 
     salary = str(row.get("salary") or "").strip() or None
     ext_id = str(row.get("job_id") or row.get("jobkey") or url)
-    published = str(row.get("posted_on") or row.get("published") or row.get("posted") or "") or None
+
+    published: str | None = None
+    if row.get("posted"):
+        published = str(row["posted"]).strip()
+    elif row.get("posted_days") is not None:
+        days = int(row["posted_days"])
+        published = "today" if days <= 0 else f"{days} days ago"
+    elif row.get("published"):
+        published = str(row["published"]).strip()
+    elif row.get("posted_on"):
+        published = str(row["posted_on"]).strip()
 
     tags = ["treg", tool_name]
     if row.get("seniority"):
@@ -81,11 +107,12 @@ def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) ->
         tags=tags,
         is_remote=is_remote,
         published_at=published,
+        applicants_count=_parse_applicants_count(row),
     )
 
 
 class TregSource(JobSource):
-    """Fetches LinkedIn (Islamabad/Pakistan + Remote), Glassdoor, and Indeed via Treg :free API."""
+    """Fetches fresh LinkedIn (Islamabad + Remote), Glassdoor, and Indeed jobs via Treg :free API."""
 
     name = "treg"
 
