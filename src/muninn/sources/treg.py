@@ -57,14 +57,16 @@ def _normalize_row(tool_name: str, row: dict[str, Any], default_remote: bool) ->
     company = str(row.get("company") or row.get("employer") or "Unknown").strip()
     location = str(row.get("location") or ("Remote" if default_remote else "Unknown")).strip()
 
-    is_remote_raw = row.get("remote")
-    is_remote = (
-        bool(is_remote_raw)
-        if is_remote_raw is not None
-        else (default_remote or "remote" in location.lower() or "remote" in title.lower())
-    )
-
     desc_raw = str(row.get("description") or row.get("snippet") or "")
+    is_remote_raw = row.get("remote")
+    if is_remote_raw is not None:
+        is_remote = bool(is_remote_raw)
+    elif tool_name == "linkedin":
+        # LinkedIn's location="Remote" query sometimes mixes in local onsite roles; verify text explicitly
+        text_check = f"{location} {title} {desc_raw[:1200]}".lower()
+        is_remote = any(kw in text_check for kw in ("remote", "worldwide", "anywhere", "work from home"))
+    else:
+        is_remote = default_remote or "remote" in location.lower() or "remote" in title.lower()
     extra_meta: list[str] = []
     if row.get("seniority"):
         extra_meta.append(f"Seniority: {row['seniority']}")

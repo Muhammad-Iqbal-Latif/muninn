@@ -95,7 +95,7 @@ DEFAULT_DORK_QUERIES: tuple[DorkQuery, ...] = (
     DorkQuery(
         label="pk-boards-isb",
         query=(
-            '(site:rozee.pk OR site:mustakbil.com OR site:pk.indeed.com) '
+            '(site:rozee.pk/job OR site:mustakbil.com/jobs/ OR site:pk.indeed.com/viewjob) '
             '("cyber security" OR "cybersecurity" OR "SOC analyst" OR "penetration tester" '
             'OR "VAPT" OR "information security") ("Islamabad" OR "Rawalpindi") '
             '-senior -manager -director'
@@ -115,9 +115,17 @@ AT_SPLIT_RE = re.compile(r"^(.+?)\s+at\s+(.+?)(?:\s+in\s+(.+))?$", re.IGNORECASE
 def _matches_allowed_domain(url: str, path_hint: str) -> bool:
     parsed = urlparse(url)
     host = parsed.netloc.lower()
+    path = parsed.path.lower()
     if not any(host == dom or host.endswith(f".{dom}") for dom in ALLOWED_JOB_DOMAINS):
         return False
-    if path_hint and path_hint not in parsed.path.lower():
+    # Reject generic search/category aggregator index pages (only allow individual job posting URLs)
+    if host.endswith("indeed.com") and "/viewjob" not in path:
+        return False
+    if path.endswith("-jobs.html") or "/q-" in path:
+        return False
+    if host.endswith("rozee.pk") and "/job" not in path and not re.search(r"-\d{5,}", path):
+        return False
+    if path_hint and path_hint not in path:
         return False
     return True
 

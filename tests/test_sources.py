@@ -439,6 +439,11 @@ async def test_treg_dork_source_parses_linkedin_and_filters_non_job_domains() ->
                         "url": "https://randomblog.example.com/cybersecurity-guide",
                         "snippet": "Not a real job board.",
                     },
+                    {
+                        "title": "SOC Analyst jobs in Islamabad",
+                        "url": "https://pk.indeed.com/q-soc-analyst-l-islamabad-jobs.html",
+                        "snippet": "Search aggregator page, not an individual job posting.",
+                    },
                 ]
             },
         )
