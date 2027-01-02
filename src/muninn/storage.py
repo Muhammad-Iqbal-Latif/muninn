@@ -73,6 +73,11 @@ class JobStorage:
                 notified_count INTEGER NOT NULL,
                 errors_json TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS source_state (
+                source_name TEXT PRIMARY KEY,
+                last_fetched_at TEXT NOT NULL
+            );
             """
         )
         # Seamlessly migrate older databases missing queue/payload columns BEFORE creating indexes
@@ -269,6 +274,35 @@ class JobStorage:
         self._conn.execute(
             "UPDATE seen_jobs SET status = 'notified', notified_at = ? WHERE url_hash = ?",
             (now, job.url_hash),
+        )
+        self._conn.commit()
+
+    def is_source_due(self, source_name: str, cooldown_minutes: int) -> bool:
+        """Return True if a rate-limited source is past its cooldown window."""
+        if cooldown_minutes <= 0:
+            return True
+        row = self._conn.execute(
+            "SELECT last_fetched_at FROM source_state WHERE source_name = ?",
+            (source_name,),
+        ).fetchone()
+        if row is None:
+            return True
+        try:
+            last = datetime.fromisoformat(row["last_fetched_at"])
+        except ValueError:
+            return True
+        elapsed_minutes = (datetime.now(UTC) - last).total_seconds() / 60.0
+        return elapsed_minutes >= cooldown_minutes
+
+    def mark_source_fetched(self, source_name: str) -> None:
+        now = datetime.now(UTC).isoformat()
+        self._conn.execute(
+            """
+            INSERT INTO source_state (source_name, last_fetched_at)
+            VALUES (?, ?)
+            ON CONFLICT(source_name) DO UPDATE SET last_fetched_at = excluded.last_fetched_at
+            """,
+            (source_name, now),
         )
         self._conn.commit()
 

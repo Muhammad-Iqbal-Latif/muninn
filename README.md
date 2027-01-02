@@ -73,6 +73,11 @@ flowchart LR
   - **Working Nomads** (US, UK, EMEA, APAC remote)
   - **We Work Remotely** (full RSS feed)
   - **Remotive**, **RemoteOK**, **Himalayas**, **Arbeitnow**
+- **Treg Unified Agent API (`treg.to`, 350 free calls/day — `:free` endpoints only):**
+  - **LinkedIn Jobs** (`crawl4ai.linkedin.search.jobs:free` — full descriptions + Islamabad/Pakistan & Remote coverage)
+  - **Glassdoor Remote** (`crawl4ai.glassdoor.search.jobs:free`)
+  - **Indeed Remote** (`crawl4ai.indeed.search.jobs:free`)
+  - Protected by SQLite per-source cooldown (`TREG_COOLDOWN_MINUTES=60`) so 24/7 runs never exhaust the daily free tier or spend balance
 - **Optional Plug-and-Play Adapters (Free Keys):**
   - **Reed.co.uk** (Official UK IT/Cyber API)
   - **Adzuna** (Official UK `gb` + US `us` API)
@@ -92,9 +97,18 @@ Add these Secrets under **Settings → Secrets and variables → Actions**:
 - `DISCORD_WEBHOOK_URL`
 - `DISCORD_USER_ID` *(optional — `@pings` your phone on matching alerts)*
 - `CV_TEXT` *(plain text of your CV so your PDF never enters git)*
-- *(Optional)* `DISCORD_LOGS_WEBHOOK_URL`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `REED_API_KEY`, `JSEARCH_API_KEY`, `GMAIL_IMAP_USER`, `GMAIL_IMAP_APP_PASSWORD`
+- `TREG_TOKEN` *(optional — unlocks free LinkedIn Islamabad/Remote, Glassdoor & Indeed via `treg.to`)*
+- *(Optional)* `GROQ_API_KEY`, `OPENROUTER_API_KEY` *(automatic LLM failover)*, `DISCORD_LOGS_WEBHOOK_URL`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `REED_API_KEY`, `JSEARCH_API_KEY`, `GMAIL_IMAP_USER`, `GMAIL_IMAP_APP_PASSWORD`
 
-### Option B: Local 24/7 Daemon (Exact 15-Min Cadence)
+> **Tip for exact 15-min cloud runs (zero GitHub cron throttling):** Create a free account at [cron-job.org](https://cron-job.org) and schedule a `POST` every 15 minutes to `https://api.github.com/repos/Muhammad-Iqbal-Latif/muninn/actions/workflows/hunt.yml/dispatches` with body `{"ref":"main"}` and a fine-grained GitHub PAT (`Actions: Read & Write`).
+
+### Option B: Always-On 24/7 Container (VPS / Oracle Cloud Always Free / Railway)
+```bash
+docker compose up -d --build
+docker compose logs -f
+```
+
+### Option C: Local 24/7 Daemon (Exact 15-Min Cadence)
 ```bash
 # Run interactively every 15 minutes
 .venv/bin/muninn watch --interval 15

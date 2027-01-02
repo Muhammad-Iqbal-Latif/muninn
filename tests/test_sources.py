@@ -12,6 +12,13 @@ from muninn.sources.remoteok import REMOTEOK_API_URL, RemoteOKSource
 from muninn.sources.remotive import REMOTIVE_API_URL, RemotiveSource
 from muninn.sources.rss import RSSSource
 from muninn.sources.smartrecruiters import SMARTRECRUITERS_API_BASE, SmartRecruitersSource
+from muninn.sources.treg import (
+    TREG_CALL_BASE,
+    TREG_GLASSDOOR_TOOL,
+    TREG_INDEED_TOOL,
+    TREG_LINKEDIN_TOOL,
+    TregSource,
+)
 from muninn.sources.workingnomads import WORKINGNOMADS_API_URL, WorkingNomadsSource
 
 
@@ -337,3 +344,78 @@ def test_gmail_alert_parser_extracts_linkedin_and_ignores_unsubscribe() -> None:
     assert len(jobs) == 1
     assert jobs[0].title == "Junior SOC Analyst"
     assert jobs[0].location == "Islamabad, Pakistan"
+
+
+@respx.mock
+async def test_treg_source_fetches_free_linkedin_glassdoor_and_indeed() -> None:
+    li_route = respx.post(f"{TREG_CALL_BASE}/{TREG_LINKEDIN_TOOL}").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "rows": [
+                    {
+                        "job_id": "4506862626",
+                        "title": "Junior SOC Analyst",
+                        "company": "10Pearls",
+                        "location": "Islamabad, Pakistan",
+                        "description": "Monitor Wazuh & ELK alerts in Islamabad.",
+                        "seniority": "Entry level",
+                        "url": "https://pk.linkedin.com/jobs/view/4506862626",
+                        "posted_on": "2027-01-01",
+                    }
+                ]
+            },
+        )
+    )
+    respx.post(f"{TREG_CALL_BASE}/{TREG_GLASSDOOR_TOOL}").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "rows": [
+                    {
+                        "job_id": "gd1",
+                        "title": "AppSec Intern",
+                        "employer": "GlobalSec",
+                        "location": "Remote",
+                        "remote": True,
+                        "salary": "USD 60,000",
+                        "url": "https://www.glassdoor.com/job-listing/gd1",
+                    }
+                ]
+            },
+        )
+    )
+    respx.post(f"{TREG_CALL_BASE}/{TREG_INDEED_TOOL}").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "rows": [
+                    {
+                        "jobkey": "in1",
+                        "title": "Junior Penetration Tester",
+                        "company": "RedOps",
+                        "location": "Remote",
+                        "remote": True,
+                        "snippet": "Web & API pentesting.",
+                        "url": "https://www.indeed.com/viewjob?jk=in1",
+                    }
+                ]
+            },
+        )
+    )
+
+    src = TregSource(
+        token="treg-test-token",
+        linkedin_queries=({"query": "SOC analyst", "location": "Islamabad", "limit": 5},),
+        glassdoor_queries=({"query": "cybersecurity", "remote": True, "limit": 5},),
+        indeed_queries=({"query": "pentester", "location": "Remote", "limit": 5},),
+    )
+    async with httpx.AsyncClient() as client:
+        jobs = await src.fetch(client)
+
+    assert li_route.calls[0].request.headers["X-Treg-Token"] == "treg-test-token"
+    assert len(jobs) == 3
+    assert jobs[0].source == "treg:linkedin"
+    assert jobs[0].location == "Islamabad, Pakistan"
+    assert jobs[1].source == "treg:glassdoor"
+    assert jobs[2].source == "treg:indeed"

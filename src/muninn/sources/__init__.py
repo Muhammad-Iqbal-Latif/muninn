@@ -16,6 +16,7 @@ from muninn.sources.remoteok import RemoteOKSource
 from muninn.sources.remotive import RemotiveSource
 from muninn.sources.rss import RSSSource
 from muninn.sources.smartrecruiters import SmartRecruitersSource
+from muninn.sources.treg import TregSource
 from muninn.sources.workingnomads import WorkingNomadsSource
 
 
@@ -46,6 +47,8 @@ def build_sources(settings: Settings) -> list[JobSource]:
         sources.append(LeverSource(settings.lever_board_list))
     if "smartrecruiters" in enabled and settings.smartrecruiters_board_list:
         sources.append(SmartRecruitersSource(settings.smartrecruiters_board_list))
+    if "treg" in enabled and settings.treg_token:
+        sources.append(TregSource(settings.treg_token))
     if "adzuna" in enabled and settings.adzuna_app_id and settings.adzuna_app_key:
         sources.append(
             AdzunaSource(

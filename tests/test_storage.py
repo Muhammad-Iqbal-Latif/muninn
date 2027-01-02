@@ -94,3 +94,13 @@ def test_migrates_legacy_v1_schema_cleanly(tmp_path: Path) -> None:
 
     with JobStorage(db) as storage:
         assert storage.count_by_status("queued") == 0
+
+
+def test_source_cooldown_tracking(tmp_path: Path) -> None:
+    db = tmp_path / "cooldown.db"
+    with JobStorage(db) as storage:
+        assert storage.is_source_due("treg", cooldown_minutes=60) is True
+        storage.mark_source_fetched("treg")
+        assert storage.is_source_due("treg", cooldown_minutes=60) is False
+        assert storage.is_source_due("treg", cooldown_minutes=0) is True
+        assert storage.is_source_due("other_source", cooldown_minutes=60) is True

@@ -37,6 +37,7 @@ async def run_pipeline(
     *,
     dry_run: bool = False,
     no_llm: bool = False,
+    force_all_sources: bool = False,
     limit: int | None = None,
     notify_limit: int | None = None,
     sources_override: list[JobSource] | None = None,
@@ -75,19 +76,38 @@ async def run_pipeline(
     )
 
     try:
-        # 1. Fetch all sources concurrently
-        results = await asyncio.gather(*(_fetch_from_source(src, client) for src in sources))
-
-        all_jobs: list[JobPosting] = []
-        for source_name, jobs, err in results:
-            if err:
-                stats.source_errors[source_name] = err
-            all_jobs.extend(jobs)
-
-        stats.total_fetched = len(all_jobs)
-
         with JobStorage(settings.db_path) as storage:
-            # 2. Deduplicate (within-batch + SQLite) and run Stage-1 prefilter
+            # 1. Respect per-source cooldowns (protects daily free-tier API quotas like Treg)
+            cooldowns = settings.source_cooldowns_minutes
+            due_sources: list[JobSource] = []
+            for src in sources:
+                cd = cooldowns.get(src.name, 0)
+                if not force_all_sources and cd > 0 and not storage.is_source_due(src.name, cd):
+                    logger.info(
+                        "Source %-16s skipped (cooldown %dm active; pass --force-all to override)",
+                        src.name,
+                        cd,
+                    )
+                    continue
+                due_sources.append(src)
+
+            stats.sources_queried = [s.name for s in due_sources]
+
+            # 2. Fetch all due sources concurrently
+            results = await asyncio.gather(*(_fetch_from_source(src, client) for src in due_sources))
+
+            all_jobs: list[JobPosting] = []
+            for source_name, jobs, err in results:
+                if err:
+                    stats.source_errors[source_name] = err
+                else:
+                    if not dry_run and source_name in cooldowns:
+                        storage.mark_source_fetched(source_name)
+                all_jobs.extend(jobs)
+
+            stats.total_fetched = len(all_jobs)
+
+            # 3. Deduplicate (within-batch + SQLite) and run Stage-1 prefilter
             seen_in_batch_urls: set[str] = set()
             seen_in_batch_content: set[str] = set()
             dry_candidates: list[tuple[int, JobPosting]] = []

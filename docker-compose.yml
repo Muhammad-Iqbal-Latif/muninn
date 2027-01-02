@@ -1,0 +1,10 @@
+services:
+  muninn:
+    build: .
+    container_name: muninn
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    command: ["watch", "--interval", "15"]

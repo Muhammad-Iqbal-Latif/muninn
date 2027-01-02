@@ -34,6 +34,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             settings,
             dry_run=args.dry_run,
             no_llm=args.no_llm,
+            force_all_sources=args.force_all,
             limit=args.limit,
             notify_limit=args.notify_limit,
         )
@@ -170,6 +171,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help="Override MAX_NOTIFICATIONS_PER_RUN (drip-feed cap per cycle).",
+    )
+    run_p.add_argument(
+        "--force-all",
+        action="store_true",
+        help="Bypass per-source cooldowns (e.g., Treg 60m cooldown) for this run.",
     )
     run_p.set_defaults(func=_cmd_run)
 

@@ -134,3 +134,32 @@ def test_missing_api_key_raises_clear_error() -> None:
     matcher = JobMatcher(settings=settings, cv_text="CV")
     with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         matcher.validate_credentials()
+
+
+@respx.mock
+async def test_multi_provider_failover_from_gemini_to_groq() -> None:
+    settings = Settings(
+        _env_file=None,
+        llm_provider="gemini",
+        gemini_api_key="gem-key",
+        gemini_model="gemini-3.1-flash-lite",
+        gemini_fallback_models="",
+        groq_api_key="groq-backup-key",
+    )
+    matcher = JobMatcher(settings=settings, cv_text="CV")
+
+    respx.post(f"{GEMINI_API_BASE}/gemini-3.1-flash-lite:generateContent").mock(
+        return_value=httpx.Response(429, headers={"Retry-After": "0"})
+    )
+    groq_route = respx.post(GROQ_API_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": json.dumps(SAMPLE_EVAL_JSON)}}]},
+        )
+    )
+
+    async with httpx.AsyncClient() as client:
+        result = await matcher.evaluate(client, _sample_job(), max_retries=1)
+
+    assert groq_route.call_count == 1
+    assert result.score == 9

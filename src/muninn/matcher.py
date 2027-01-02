@@ -158,6 +158,18 @@ class JobMatcher:
         if provider == "openrouter" and not self.settings.openrouter_api_key:
             raise ValueError("OPENROUTER_API_KEY is not set for LLM_PROVIDER=openrouter.")
 
+    def _provider_chain(self) -> list[str]:
+        """Primary provider first, followed by any other providers with configured credentials."""
+        primary = self.settings.llm_provider
+        chain = [primary]
+        if primary != "gemini" and self.settings.gemini_api_key:
+            chain.append("gemini")
+        if primary != "groq" and self.settings.groq_api_key:
+            chain.append("groq")
+        if primary != "openrouter" and self.settings.openrouter_api_key:
+            chain.append("openrouter")
+        return chain
+
     async def evaluate(
         self,
         client: httpx.AsyncClient,
@@ -167,74 +179,86 @@ class JobMatcher:
         self.validate_credentials()
         system_prompt, user_prompt = build_prompt(self.cv_text, job, self.settings)
 
-        models_to_try = (
-            self.settings.gemini_model_candidates
-            if self.settings.llm_provider == "gemini"
-            else [""]
-        )
-
+        providers = self._provider_chain()
         last_error: Exception | None = None
-        for model_idx, gemini_model in enumerate(models_to_try):
-            has_fallback = model_idx < len(models_to_try) - 1
-            for attempt in range(1, max_retries + 1):
-                try:
-                    if self.settings.llm_provider == "gemini":
-                        raw_text = await self._call_gemini(
-                            client, system_prompt, user_prompt, model_name=gemini_model
-                        )
-                    else:
-                        raw_text = await self._call_openai_compat(client, system_prompt, user_prompt)
 
-                    cleaned = _strip_json_fences(raw_text)
-                    return JobEvaluation.model_validate_json(cleaned)
-                except httpx.HTTPStatusError as exc:
-                    last_error = exc
-                    status = exc.response.status_code
-                    if status == 404 and has_fallback:
-                        logger.warning(
-                            "Gemini model '%s' returned 404; falling back to '%s'",
-                            gemini_model,
-                            models_to_try[model_idx + 1],
-                        )
-                        break
-                    if status in (429, 500, 502, 503, 504) and attempt < max_retries:
-                        retry_after = exc.response.headers.get("Retry-After")
-                        delay = (
-                            float(retry_after)
-                            if retry_after and retry_after.isdigit()
-                            else 2.0**attempt
-                        )
-                        logger.warning(
-                            "LLM API (%s) returned %s on attempt %d/%d; retrying in %.1fs",
-                            gemini_model or self.settings.llm_provider,
-                            status,
-                            attempt,
-                            max_retries,
-                            delay,
-                        )
-                        await asyncio.sleep(min(delay, 30.0))
-                        continue
-                    if status in (429, 500, 502, 503, 504) and has_fallback:
-                        logger.warning(
-                            "Gemini model '%s' exhausted retries (%s); falling back to '%s'",
-                            gemini_model,
-                            status,
-                            models_to_try[model_idx + 1],
-                        )
-                        break
-                    raise
-                except (json.JSONDecodeError, ValueError) as exc:
-                    last_error = exc
-                    if attempt < max_retries:
-                        logger.warning(
-                            "Malformed LLM JSON on attempt %d/%d (%s); retrying...",
-                            attempt,
-                            max_retries,
-                            exc,
-                        )
-                        await asyncio.sleep(1.5)
-                        continue
-                    raise
+        for prov_idx, provider in enumerate(providers):
+            has_next_provider = prov_idx < len(providers) - 1
+            models_to_try = self.settings.gemini_model_candidates if provider == "gemini" else [""]
+
+            for model_idx, gemini_model in enumerate(models_to_try):
+                has_fallback = model_idx < len(models_to_try) - 1
+                for attempt in range(1, max_retries + 1):
+                    try:
+                        if provider == "gemini":
+                            raw_text = await self._call_gemini(
+                                client, system_prompt, user_prompt, model_name=gemini_model
+                            )
+                        else:
+                            raw_text = await self._call_openai_compat(
+                                client, system_prompt, user_prompt, provider_override=provider
+                            )
+
+                        cleaned = _strip_json_fences(raw_text)
+                        return JobEvaluation.model_validate_json(cleaned)
+                    except httpx.HTTPStatusError as exc:
+                        last_error = exc
+                        status = exc.response.status_code
+                        if status == 404 and has_fallback:
+                            logger.warning(
+                                "Gemini model '%s' returned 404; falling back to '%s'",
+                                gemini_model,
+                                models_to_try[model_idx + 1],
+                            )
+                            break
+                        if status in (429, 500, 502, 503, 504) and attempt < max_retries:
+                            retry_after = exc.response.headers.get("Retry-After")
+                            delay = (
+                                float(retry_after)
+                                if retry_after and retry_after.isdigit()
+                                else 2.0**attempt
+                            )
+                            logger.warning(
+                                "LLM API (%s) returned %s on attempt %d/%d; retrying in %.1fs",
+                                gemini_model or provider,
+                                status,
+                                attempt,
+                                max_retries,
+                                delay,
+                            )
+                            await asyncio.sleep(min(delay, 30.0))
+                            continue
+                        if status in (429, 500, 502, 503, 504) and has_fallback:
+                            logger.warning(
+                                "Gemini model '%s' exhausted retries (%s); falling back to '%s'",
+                                gemini_model,
+                                status,
+                                models_to_try[model_idx + 1],
+                            )
+                            break
+                        if has_next_provider:
+                            logger.warning(
+                                "Provider '%s' failed (%s); failing over to '%s'",
+                                provider,
+                                status,
+                                providers[prov_idx + 1],
+                            )
+                            break
+                        raise
+                    except (json.JSONDecodeError, ValueError) as exc:
+                        last_error = exc
+                        if attempt < max_retries:
+                            logger.warning(
+                                "Malformed LLM JSON on attempt %d/%d (%s); retrying...",
+                                attempt,
+                                max_retries,
+                                exc,
+                            )
+                            await asyncio.sleep(1.5)
+                            continue
+                        if has_next_provider:
+                            break
+                        raise
 
         assert last_error is not None
         raise last_error
@@ -281,8 +305,9 @@ class JobMatcher:
         client: httpx.AsyncClient,
         system_prompt: str,
         user_prompt: str,
+        provider_override: str | None = None,
     ) -> str:
-        provider = self.settings.llm_provider
+        provider = provider_override or self.settings.llm_provider
         headers: dict[str, str] = {"Content-Type": "application/json"}
 
         if provider == "groq":

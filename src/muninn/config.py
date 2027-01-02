@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     lever_boards: str = DEFAULT_LEVER_BOARDS
     smartrecruiters_boards: str = DEFAULT_SMARTRECRUITERS_BOARDS
 
+    # Optional: Treg unified API gateway (treg.to — :free LinkedIn, Glassdoor, Indeed)
+    treg_token: str = ""
+    treg_cooldown_minutes: int = Field(default=60, ge=0, le=1440)
+
     # Optional: Official UK & US job board APIs (free developer keys)
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
@@ -124,6 +128,8 @@ class Settings(BaseSettings):
     @property
     def enabled_source_list(self) -> list[str]:
         sources = parse_csv(self.enabled_sources)
+        if self.treg_token and "treg" not in sources:
+            sources.append("treg")
         if self.adzuna_app_id and self.adzuna_app_key and "adzuna" not in sources:
             sources.append("adzuna")
         if self.reed_api_key and "reed" not in sources:
@@ -177,6 +183,14 @@ class Settings(BaseSettings):
             if fallback not in models:
                 models.append(fallback)
         return [m for m in models if m]
+
+    @property
+    def source_cooldowns_minutes(self) -> dict[str, int]:
+        """Per-source polling cooldowns to protect daily free-tier API quotas."""
+        cooldowns: dict[str, int] = {}
+        if self.treg_cooldown_minutes > 0:
+            cooldowns["treg"] = self.treg_cooldown_minutes
+        return cooldowns
 
     @property
     def target_roles(self) -> tuple[str, ...]:
